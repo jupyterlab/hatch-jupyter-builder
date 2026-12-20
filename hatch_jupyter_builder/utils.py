@@ -258,11 +258,10 @@ ARGS+=(--hook-dir "$HERE" -- "$@")
 exec "$INSTALL_PYTHON" -m pre_commit "${{ARGS[@]}}"
 """
     log = _get_log()
-    if not Path(".git").exists():
-        log.warning("Refusing to install pre-commit hook since this is not a git repository")
-        return
-
     path = Path(".git/hooks/pre-commit")
+    if not path.parent.is_dir():
+        log.warning("Skipping pre-commit hook installation because .git/hooks is not a directory")
+        return
     if not path.exists():
         log.info("Writing pre-commit hook")
         with path.open("w") as fid:
