@@ -68,6 +68,15 @@ def test_should_skip(tmp_path):
     assert utils.should_skip(["foo.txt", "bar.txt"])
 
 
+def test_install_pre_commit_hook_with_git_file(tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    git_file = Path(".git")
+    git_file.write_text("gitdir: ../.git/modules/extension\n")
+    utils.install_pre_commit_hook()
+    assert "Skipping pre-commit hook" in caplog.text
+    assert git_file.read_text() == "gitdir: ../.git/modules/extension\n"
+
+
 def test_install_pre_commit_hook(tmp_path):
     os.chdir(tmp_path)
     utils.install_pre_commit_hook()
