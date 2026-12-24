@@ -215,12 +215,7 @@ def normalize_cmd(cmd: str | list[Any]) -> list[str]:
 
 def normalize_kwargs(kwargs: Mapping[str, Any]) -> dict[str, Any]:
     """Normalize the key names in a kwargs input dictionary"""
-    result = {}
-    for key, value in kwargs.items():
-        if isinstance(value, bool):
-            value = str(value)  # noqa: PLW2901
-        result[key.replace("-", "_")] = value
-    return result
+    return {key.replace("-", "_"): value for key, value in kwargs.items()}
 
 
 def run(cmd: str | list[Any], **kwargs: Any) -> int:

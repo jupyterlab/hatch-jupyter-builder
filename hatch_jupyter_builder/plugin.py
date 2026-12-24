@@ -23,13 +23,13 @@ from .utils import (
 class JupyterBuildConfig(BuilderConfig):
     """Build config values for Hatch Jupyter Builder."""
 
-    install_pre_commit_hook: str = ""
+    install_pre_commit_hook: bool | str = False
     build_function: str | None = None
-    build_kwargs: t.Mapping[str, str] = field(default_factory=dict)
-    editable_build_kwargs: t.Mapping[str, str] = field(default_factory=dict)
+    build_kwargs: t.Mapping[str, t.Any] = field(default_factory=dict)
+    editable_build_kwargs: t.Mapping[str, t.Any] = field(default_factory=dict)
     ensured_targets: list[str] = field(default_factory=list)
     skip_if_exists: list[str] = field(default_factory=list)
-    optional_editable_build: str = ""
+    optional_editable_build: bool | str = False
 
 
 class JupyterBuildHook(BuildHookInterface[JupyterBuildConfig]):
@@ -60,7 +60,7 @@ class JupyterBuildHook(BuildHookInterface[JupyterBuildConfig]):
                 del kwargs[key]
         config = JupyterBuildConfig(**kwargs)
 
-        should_install_hook = config.install_pre_commit_hook.lower() == "true"
+        should_install_hook = str(config.install_pre_commit_hook).lower() == "true"
 
         if version == "editable" and should_install_hook:
             install_pre_commit_hook()
@@ -88,7 +88,7 @@ class JupyterBuildHook(BuildHookInterface[JupyterBuildConfig]):
             try:
                 build_func(self.target_name, version, **build_kwargs)
             except Exception as e:
-                if version == "editable" and config.optional_editable_build.lower() == "true":
+                if version == "editable" and str(config.optional_editable_build).lower() == "true":
                     warnings.warn(f"Encountered build error:\n{e}", stacklevel=2)
                 else:
                     raise e
