@@ -98,6 +98,41 @@ def foo(target_name, version, foo_bar=None, fizz_buzz=None):
     del sys.modules["test"]
 
 
+@pytest.mark.parametrize(
+    ("version", "options"),
+    [("standard", "build-kwargs"), ("editable", "editable-build-kwargs")],
+)
+def test_build_kwargs_preserve_booleans(tmp_path, mocker, version, options):
+    build = mocker.patch("hatch_jupyter_builder.plugin.get_build_func").return_value
+    config = {
+        "build-function": "example.build",
+        options: {"force": False, "custom-flag": True, "label": "false"},
+    }
+    meta = ProjectMetadata(".", PluginManager(), {})
+    hook = JupyterBuildHook(tmp_path, config, {}, meta, tmp_path, "wheel")
+    hook.initialize(version, {})
+    build.assert_called_once_with("wheel", version, force=False, custom_flag=True, label="false")
+
+
+def test_force_false_skips_current_assets(tmp_path, mocker):
+    run = mocker.patch("hatch_jupyter_builder.utils.run")
+    mocker.patch("hatch_jupyter_builder.utils.which", return_value="npm")
+    source = tmp_path / "index.ts"
+    target = tmp_path / "index.js"
+    source.touch()
+    target.touch()
+    os.utime(source, (10000, 10000))
+    os.utime(target, (20000, 20000))
+    config = {
+        "build-function": "hatch_jupyter_builder.npm_builder",
+        "build-kwargs": {"source-dir": str(source), "build-dir": str(target), "force": False},
+    }
+    meta = ProjectMetadata(".", PluginManager(), {})
+    hook = JupyterBuildHook(tmp_path, config, {}, meta, tmp_path, "wheel")
+    hook.initialize("standard", {})
+    run.assert_not_called()
+
+
 HERE = Path(__file__).parent
 REPO_ROOT = str(HERE.parent).replace(os.sep, "/")
 TOML_CONTENT = f"""
